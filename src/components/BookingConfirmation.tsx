@@ -121,13 +121,7 @@ export function BookingConfirmation({ booking, onReset }: Props) {
         >
           {bank.account}
         </p>
-        {bankReady ? (
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            아래 계좌로 입금해 주세요. 입금자명은 예약자 성함({booking.name})으로 남겨 주세요.
-            <br />
-            입금 확인 순으로 예약이 확정되며, 확정 여부는 예약 조회 페이지에서 확인할 수 있습니다.
-          </p>
-        ) : (
+        {!bankReady && (
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground/80">
             아직 입금 계좌가 설정되지 않았습니다. <code>.env</code>의 VITE_BANK_NAME · VITE_BANK_ACCOUNT ·
             VITE_BANK_HOLDER 값을 설정하면 이곳에 계좌가 표시됩니다.

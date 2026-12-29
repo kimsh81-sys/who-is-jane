@@ -518,7 +518,7 @@ export default function BookingPage() {
           )}
         </div>
 
-        {/* ── 입금 안내 ─────────────────────────────────────────── */}
+        {/* ── 마음을 전달하는 방법 (계좌 안내) ───────────────────── */}
         <div className="mx-auto mt-16 max-w-2xl text-center">
           <div className="border-t border-border/80 pt-9">
             <p className="wj-eyebrow">마음을 전달하는 방법</p>
@@ -533,9 +533,7 @@ export default function BookingPage() {
             >
               {bank.account}
             </p>
-            {bankReady ? (
-              <p className="mt-3 text-xs text-muted-foreground">입금자명은 예약자 성함으로 남겨 주세요. 입금 확인 순으로 확정됩니다.</p>
-            ) : (
+            {!bankReady && (
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground/80">
                 실제 계좌는 <code>.env</code>의 VITE_BANK_NAME · VITE_BANK_ACCOUNT · VITE_BANK_HOLDER 로 설정합니다.
               </p>
