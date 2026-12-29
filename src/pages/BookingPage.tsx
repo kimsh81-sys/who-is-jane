@@ -173,13 +173,13 @@ export default function BookingPage() {
           {PERFORMANCE_INFO.subTagline}
         </p>
 
-        <figure className="animate-fade-up mx-auto mt-10 max-w-3xl" style={{ animationDelay: '0.32s' }}>
+        <figure className="animate-fade-up mt-10" style={{ animationDelay: '0.32s' }}>
           <img
-            src={asset('images/taegeukgi-blood.jpg')}
+            src={asset('images/danji-flag-photo.jpg')}
             alt="단지동맹 혈서 태극기 — 대한독립 네 글자를 피로 쓴 태극기"
-            width={1104}
-            height={816}
-            className="w-full rounded-[2px] shadow-[0_28px_80px_-28px_rgba(0,0,0,0.95)]"
+            width={1496}
+            height={875}
+            className="w-full"
           />
         </figure>
 
@@ -302,7 +302,7 @@ export default function BookingPage() {
                             {active && <Check className="h-3 w-3" />}
                           </span>
                         </span>
-                        <span className="mt-3 block text-xs leading-relaxed text-muted-foreground">
+                        <span className="mt-3 block break-keep text-xs leading-relaxed text-muted-foreground">
                           {showSummaryCast(show.id)}
                         </span>
                       </button>

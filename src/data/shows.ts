@@ -191,14 +191,11 @@ export const CAST_BY_SHOW: Record<string, ShowCast> = {
   s6: { leads: toLeads(CAST_6), ensemble: ENSEMBLE.e6 },
 };
 
-/** 회차 선택 버튼에 표시할 주요 배우 요약 (안중근·이토·설희·링링·유동하·조도선·우덕순) */
+/** 회차 선택 버튼에 표시할 출연진 전체 — 앙상블을 제외한 주요 배우 11명 (역할 순) */
 export function showSummaryCast(showId: string): string {
   const cast = CAST_BY_SHOW[showId];
   if (!cast) return '';
-  return cast.leads
-    .slice(0, 7)
-    .map((m) => m.actor)
-    .join(' · ');
+  return cast.leads.map((m) => m.actor).join(' · ');
 }
 
 export function getShow(showId: string): Show | undefined {

@@ -129,7 +129,7 @@ npm run dev        # http://127.0.0.1:5173
 | 로컬 관리자 PIN | `.env` → `VITE_ADMIN_PIN` (기본 `1234`) | |
 | Supabase 관리자 이메일 | `.env` → `VITE_ADMIN_EMAIL` | 비우면 `admins` 테이블 소속 여부만 확인 |
 | 색·폰트·애니메이션 | `tailwind.config.js`, `src/index.css`, `index.html` | |
-| 아트워크 | `public/images/taegeukgi-blood.jpg`, `public/images/hand-print-cleaned.png` | `hand-print-cleaned.png` 는 원본 사이트의 손도장 이미지 그대로(700×1110) |
+| 아트워크 | `public/images/danji-flag-photo.jpg`, `public/images/hand-print-cleaned.png` | 둘 다 원본 사이트 이미지 그대로 — 태극기 1496×875, 손도장 700×1110 |
 
 > ℹ️ 입금 계좌·캐스팅·인트로 손도장 이미지는 원본 사이트(`https://whoisjane.lovable.app`)와 동일하게 반영되어 있습니다. 값은 `.env` / `src/data/shows.ts` 에서 바꿀 수 있습니다.
 
@@ -237,7 +237,7 @@ VITE_BASE=/<저장소이름>/ npm run build && npm run preview
 who-is-jane-clone/
 ├─ index.html                     # Google Fonts(Song Myung, Nanum Brush Script) 로드
 ├─ public/
-│  ├─ images/taegeukgi-blood.jpg  # 혈서 태극기 아트워크(새로 생성)
+│  ├─ images/danji-flag-photo.jpg # 원본 사이트 혈서 태극기 이미지 그대로(1496×875)
 │  ├─ images/hand-print-cleaned.png # 원본 손도장 이미지 그대로(넷째 손가락이 잘린 손도장) [새로 생성]
 │  ├─ favicon.svg · 404.html · .nojekyll
 ├─ src/
