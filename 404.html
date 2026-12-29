@@ -1,25 +1,24 @@
 <!doctype html>
 <html lang="ko">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0c0806" />
-    <meta name="description" content="Who is Jane — 조국의 하늘 아래 살아갈 그 날을 위해. 공연 초대 및 예매 안내." />
-    <meta property="og:title" content="Who is Jane - 당신을 초대합니다" />
-    <meta property="og:description" content="Who is Jane - 당신을 초대합니다" />
-    <meta property="og:type" content="website" />
-    <link rel="icon" type="image/svg+xml" href="/who-is-jane/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Nanum+Brush+Script&display=swap"
-    />
-    <title>Who is Jane - 당신을 초대합니다</title>
-    <script type="module" crossorigin src="/who-is-jane/assets/index-CUQSiwPx.js"></script>
-    <link rel="stylesheet" crossorigin href="/who-is-jane/assets/index-Dfxp47Y9.css">
+    <meta charset="utf-8" />
+    <title>Who is Jane</title>
   </head>
   <body>
-    <div id="root"></div>
+    <script>
+      // GitHub Pages(프로젝트 페이지: https://<user>.github.io/<repo>/)에서
+      // 새로고침·직접 링크로 들어온 경로를 ?redirect= 로 넘겨 SPA 라우터가 이어받게 한다.
+      (function () {
+        var l = window.location;
+        var segs = l.pathname.split('/').filter(Boolean);
+        if (segs.length <= 1) {
+          l.replace(l.origin + '/');
+          return;
+        }
+        var base = '/' + segs[0];
+        var rest = '/' + segs.slice(1).join('/');
+        l.replace(l.origin + base + '/?redirect=' + encodeURIComponent(rest + l.search + l.hash));
+      })();
+    </script>
   </body>
 </html>
