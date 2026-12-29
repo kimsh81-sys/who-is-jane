@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>Who is Jane</title>
+  </head>
+  <body>
+    <script>
+      // GitHub Pages(프로젝트 페이지: https://<user>.github.io/<repo>/)에서
+      // 새로고침·직접 링크로 들어온 경로를 ?redirect= 로 넘겨 SPA 라우터가 이어받게 한다.
+      (function () {
+        var l = window.location;
+        var segs = l.pathname.split('/').filter(Boolean);
+        if (segs.length <= 1) {
+          l.replace(l.origin + '/');
+          return;
+        }
+        var base = '/' + segs[0];
+        var rest = '/' + segs.slice(1).join('/');
+        l.replace(l.origin + base + '/?redirect=' + encodeURIComponent(rest + l.search + l.hash));
+      })();
+    </script>
+  </body>
+</html>

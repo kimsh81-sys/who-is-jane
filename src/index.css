@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #0c0806;
+  }
+
+  body {
+    @apply bg-background text-foreground font-serif antialiased;
+    letter-spacing: 0.01em;
+  }
+
+  ::selection {
+    background: rgba(175, 43, 37, 0.55);
+    color: #f5efe4;
+  }
+
+  :focus-visible {
+    outline: 2px solid #af2b25;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .wj-eyebrow {
+    @apply text-[11px] uppercase tracking-[0.32em] text-muted-foreground;
+  }
+
+  .wj-label {
+    @apply mb-2 block text-sm text-muted-foreground;
+  }
+
+  .wj-input {
+    @apply w-full rounded-sm border border-input bg-muted px-3 py-2.5 text-[15px] text-foreground placeholder:text-muted-foreground/50 outline-none transition-colors focus:border-ring;
+  }
+
+  .wj-input-error {
+    @apply border-red-500/80;
+  }
+
+  .wj-btn-primary {
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-sm bg-primary px-5 py-3.5 text-[15px] font-medium text-primary-foreground transition-colors hover:bg-[#c23a33] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .wj-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-border px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .wj-card {
+    @apply rounded-sm border border-border bg-card;
+  }
+}
+
+/* 원본 인트로와 같은 잔잔한 비네트 */
+.wj-vignette {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(48, 32, 22, 0.16) 0%, rgba(12, 8, 6, 0) 58%),
+    radial-gradient(ellipse at 50% 110%, rgba(0, 0, 0, 0.55) 0%, rgba(12, 8, 6, 0) 60%),
+    #0c0806;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-line-in,
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-stamp {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
