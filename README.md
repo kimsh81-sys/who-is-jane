@@ -123,15 +123,15 @@ npm run dev        # http://127.0.0.1:5173
 | 바꿀 것 | 파일 | 비고 |
 | --- | --- | --- |
 | 회차(날짜·시간) | `src/data/shows.ts` → `SHOWS` | Supabase 모드에서는 `001_init_bookings.sql` 의 `shows` 시드도 함께 수정 |
-| 캐스팅 | `src/data/shows.ts` → `CAST_A/B/C`, `ENSEMBLE`, `CAST_BY_SHOW` | **현재 배우 이름은 데모(가상) 캐스팅입니다** |
+| 캐스팅 | `src/data/shows.ts` → `CAST_1~6`, `ENSEMBLE`, `CAST_BY_SHOW` | **원본 사이트(`/booking`)의 실제 출연진 명단** (2026-12-30 확인) |
 | 공연 소개 문구·장소 | `src/data/shows.ts` → `PERFORMANCE_INFO` | |
-| 입금 계좌 | `.env` → `VITE_BANK_NAME`, `VITE_BANK_ACCOUNT`, `VITE_BANK_HOLDER` | 비어 있으면 `카카오뱅크 · 계좌번호 설정 필요 · 예매자명 입금` 표시 |
+| 입금 계좌 | `.env` → `VITE_BANK_NAME`, `VITE_BANK_ACCOUNT`, `VITE_BANK_HOLDER` | 기본값은 원본 사이트 안내 그대로 `카카오뱅크 · 손종훈 · 79422175084` |
 | 로컬 관리자 PIN | `.env` → `VITE_ADMIN_PIN` (기본 `1234`) | |
 | Supabase 관리자 이메일 | `.env` → `VITE_ADMIN_EMAIL` | 비우면 `admins` 테이블 소속 여부만 확인 |
 | 색·폰트·애니메이션 | `tailwind.config.js`, `src/index.css`, `index.html` | |
-| 아트워크 | `public/images/taegeukgi-blood.jpg`, `public/images/handprint.png` | 원본 사이트 파일 복제 없이 새로 생성한 이미지 |
+| 아트워크 | `public/images/taegeukgi-blood.jpg`, `public/images/hand-print-cleaned.png` | `hand-print-cleaned.png` 는 원본 사이트의 손도장 이미지 그대로(700×1110) |
 
-> ⚠️ 원본 사이트의 실제 계좌번호·실명·실제 캐스팅 명단은 포함되어 있지 않습니다. 입금 계좌는 반드시 `.env` 로 넣어 주세요.
+> ℹ️ 입금 계좌·캐스팅·인트로 손도장 이미지는 원본 사이트(`https://whoisjane.lovable.app`)와 동일하게 반영되어 있습니다. 값은 `.env` / `src/data/shows.ts` 에서 바꿀 수 있습니다.
 
 ---
 
@@ -238,13 +238,13 @@ who-is-jane-clone/
 ├─ index.html                     # Google Fonts(Song Myung, Nanum Brush Script) 로드
 ├─ public/
 │  ├─ images/taegeukgi-blood.jpg  # 혈서 태극기 아트워크(새로 생성)
-│  ├─ images/handprint.png        # 넷째 손가락이 없는 손도장(투명 PNG)
+│  ├─ images/hand-print-cleaned.png # 원본 손도장 이미지 그대로(넷째 손가락이 잘린 손도장) [새로 생성]
 │  ├─ favicon.svg · 404.html · .nojekyll
 ├─ src/
 │  ├─ App.tsx / main.tsx          # 라우트: / · /booking · /cancel · /admin
 │  ├─ index.css                   # Tailwind + 공통 컴포넌트 클래스
 │  ├─ config/site.ts              # 계좌·관리자·Supabase 환경 변수
-│  ├─ data/shows.ts               # 회차·캐스팅·공연 정보 (데모 캐스팅)
+│  ├─ data/shows.ts               # 회차·캐스팅(원본 실제 명단)·공연 정보
 │  ├─ lib/
 │  │  ├─ booking.ts               # 예약번호·정규화·입력 검증
 │  │  ├─ store.ts                 # BookingStore (LocalBookingStore / SupabaseBookingStore)

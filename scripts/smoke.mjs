@@ -58,7 +58,7 @@ try {
   // ── 1. 인트로 (/) ─────────────────────────────────────────────────────────
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await settle(300);
-  const introLines = await page.locator('main p.animate-line-in').count();
+  const introLines = await page.locator('main p.fade-line:not(.absolute)').count();
   check('인트로: 문구 8줄 표시', introLines === 8, `${introLines}줄`);
 
   // fade-in / blur-in 애니메이션이 끝날 때까지 대기 (마지막 문구 + 손도장)

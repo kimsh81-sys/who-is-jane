@@ -246,11 +246,6 @@ export default function BookingPage() {
             })}
           </div>
 
-          <p className="mt-10 text-xs leading-relaxed text-muted-foreground/75">
-            ※ 위 캐스팅은 화면 확인용 데모입니다. 실제 배우 명단은{' '}
-            <code className="rounded bg-muted px-1 py-0.5 text-muted-foreground">src/data/shows.ts</code>에서 교체할 수
-            있습니다.
-          </p>
         </div>
       </section>
 

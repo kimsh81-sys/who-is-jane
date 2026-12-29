@@ -1,6 +1,8 @@
 /**
  * 사이트 설정 — 계좌·관리자·Supabase 값은 모두 환경 변수(.env)로 바꿀 수 있습니다.
- * 원본 사이트의 실제 계좌번호/실명은 이 저장소에 포함되어 있지 않습니다.
+ * 기본 입금 계좌는 원본 사이트(https://whoisjane.lovable.app/booking)의
+ * "마음을 전달하는 방법" 안내 그대로입니다 (카카오뱅크 손종훈 79422175084).
+ * 사용자가 "원본대로" 반영을 지시해 공개 화면에 그대로 표시합니다.
  */
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
@@ -17,8 +19,8 @@ export const siteConfig = {
   slogan: '무대에서 만나요.',
   bank: {
     name: pick(env.VITE_BANK_NAME, '카카오뱅크'),
-    account: pick(env.VITE_BANK_ACCOUNT, BANK_UNSET),
-    holder: pick(env.VITE_BANK_HOLDER, '예매자명 입금'),
+    account: pick(env.VITE_BANK_ACCOUNT, '79422175084'),
+    holder: pick(env.VITE_BANK_HOLDER, '손종훈'),
   },
   admin: {
     email: (env.VITE_ADMIN_EMAIL ?? '').trim(),

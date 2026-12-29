@@ -2,6 +2,17 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { asset } from '../lib/cn';
 
+/**
+ * 인트로(/)
+ * ------------------------------------------------------------------
+ * 원본 사이트(https://whoisjane.lovable.app/)의 인트로를 그대로 옮겼습니다.
+ * · 문구 8줄: 0.3s부터 0.9s 간격으로 fade-line + blur-in (2.4s)
+ * · 손도장 그림: 원본 hand-print-cleaned.png(700×1110)를 5.6rem 크기로
+ *   오른쪽 아래(-bottom-24 -right-6)에 두고, 7.5s 뒤 stamp 애니메이션
+ *   (0.9s ease-out, scale 1.6 → 1, rotate -14deg → -9deg, opacity 0.8,
+ *    grayscale + brightness/contrast, mix-blend-mode: screen)
+ * · 안내문: 8.2s 뒤 bottom-8 위치에 페이드 인
+ */
 export const INTRO_LINES = [
   '조국의 하늘 아래 살아갈 그 날을 위해',
   '수많은 동지들이 타국의 태양 아래 싸우다',
@@ -13,10 +24,10 @@ export const INTRO_LINES = [
   '이 한 손가락 조국에 바치겠습니다.',
 ];
 
-const FIRST_DELAY = 0.5;
-const LINE_GAP = 0.82;
-const STAMP_DELAY = FIRST_DELAY + (INTRO_LINES.length - 1) * LINE_GAP + 0.5;
-const HINT_DELAY = STAMP_DELAY + 0.9;
+const FIRST_DELAY = 0.3;
+const LINE_GAP = 0.9;
+const STAMP_DELAY = 7.5;
+const HINT_DELAY = 8.2;
 
 export default function IntroPage() {
   const navigate = useNavigate();
@@ -34,39 +45,40 @@ export default function IntroPage() {
           goBooking();
         }
       }}
-      className="wj-vignette relative flex min-h-screen cursor-pointer select-none flex-col items-center justify-center overflow-hidden px-6 py-20 outline-none"
+      className="relative flex min-h-screen cursor-pointer select-none flex-col items-center justify-center overflow-hidden px-6 py-20 outline-none"
     >
-      <div className="relative text-center sm:text-left">
-        <div className="space-y-2.5 sm:space-y-3">
-          {INTRO_LINES.map((line, i) => (
+      <div className="relative max-w-md">
+        {INTRO_LINES.map((line, i) => {
+          const delay = `${(FIRST_DELAY + i * LINE_GAP).toFixed(1)}s`;
+          return (
             <p
               key={line}
-              className="animate-line-in whitespace-nowrap text-[13.5px] leading-[2.2] tracking-[0.06em] text-foreground sm:text-[17px] sm:leading-[2.3]"
-              style={{ animationDelay: `${FIRST_DELAY + i * LINE_GAP}s` }}
+              className="fade-line text-[17px] leading-[2.3] tracking-wider"
+              style={{ animationDelay: delay, fontFamily: "'Song Myung', serif", fontWeight: 400 }}
             >
-              {line}
+              <span className="blur-in" style={{ animationDelay: delay }}>
+                {line}
+              </span>
             </p>
-          ))}
-        </div>
+          );
+        })}
 
         <img
-          src={asset('images/handprint.png')}
+          src={asset('images/hand-print-cleaned.png')}
           alt="넷째 손가락이 잘린 손도장"
-          width={864}
-          height={1152}
-          className="animate-stamp mx-auto mt-3 w-[84px] opacity-90 sm:absolute sm:-right-24 sm:bottom-[-118px] sm:mt-0 sm:w-[112px]"
+          width={700}
+          height={1110}
+          className="stamp absolute -bottom-24 -right-6 w-[5.6rem] origin-bottom-right"
           style={{ animationDelay: `${STAMP_DELAY}s` }}
         />
       </div>
 
-      <div
-        className="animate-fade-in absolute bottom-10 left-0 right-0 text-center"
+      <p
+        className="fade-line absolute bottom-8 text-xs tracking-[0.4em] text-muted-foreground"
         style={{ animationDelay: `${HINT_DELAY}s` }}
       >
-        <p className="animate-pulse-soft text-[11px] tracking-[0.42em] text-muted-foreground">
-          화면을 눌러 예매하기
-        </p>
-      </div>
+        화면을 눌러 예매하기
+      </p>
     </main>
   );
 }
