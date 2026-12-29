@@ -6,9 +6,12 @@ import { StatusBadge } from '../components/StatusBadge';
 import { isSupabaseConfigured, siteConfig } from '../config/site';
 import { SHOWS, showLabelsFor } from '../data/shows';
 import {
+  CANCEL_CONFIRM_MESSAGE,
   DEFAULT_ADMIN_FILTER,
+  computeShowStats,
   computeStats,
   filterBookings,
+  shouldProceedCancel,
   sortByCreatedDesc,
   type AdminFilter,
 } from '../lib/admin';
@@ -19,7 +22,7 @@ import {
   logoutLocalAdmin,
   signInSupabaseAdmin,
 } from '../lib/adminAuth';
-import { formatPhone } from '../lib/booking';
+import { formatKoreanPhone } from '../lib/booking';
 import { cn } from '../lib/cn';
 import { bookingsToCsv, csvFileName, downloadCsv, formatDateTimeKst } from '../lib/csv';
 import { getStore } from '../lib/store';
@@ -258,6 +261,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void | Promise<void> }) 
   }, [load]);
 
   const stats = useMemo(() => computeStats(bookings), [bookings]);
+  const showStats = useMemo(() => computeShowStats(bookings, SHOWS.map((s) => s.id)), [bookings]);
   const filtered = useMemo(() => filterBookings(bookings, filter), [bookings, filter]);
   const hasSample = bookings.some((b) => b.isSample);
   const filteredPeople = useMemo(
@@ -266,6 +270,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void | Promise<void> }) 
   );
 
   const handleStatus = async (id: string, status: BookingStatus) => {
+    if (status === 'cancelled' && !shouldProceedCancel((message) => window.confirm(message))) return;
     setBusyId(id);
     setActionError('');
     try {
@@ -314,7 +319,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void | Promise<void> }) 
   const cards: Array<{ label: string; value: number; hint?: string; accent?: string }> = [
     { label: '총 예매', value: stats.totalBookings, hint: '취소 포함' },
     { label: '총 인원', value: stats.totalPeople, hint: '취소 제외' },
-    { label: '입금 대기', value: stats.pending, accent: 'text-ink-pending' },
+    { label: '예약 접수', value: stats.pending, accent: 'text-ink-pending' },
     { label: '확정', value: stats.confirmed, accent: 'text-ink-confirmed' },
     { label: '취소', value: stats.cancelled, accent: 'text-muted-foreground' },
   ];
@@ -369,6 +374,53 @@ function AdminDashboard({ onLogout }: { onLogout: () => void | Promise<void> }) 
               {card.hint && <p className="mt-0.5 text-[10px] text-muted-foreground/70">{card.hint}</p>}
             </div>
           ))}
+        </div>
+
+        {/* 회차별 누적 현황 */}
+        <div className="wj-card mt-7 overflow-hidden">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
+            <p className="text-sm text-foreground">회차별 누적 현황</p>
+            <p className="text-[11px] text-muted-foreground">취소 제외 인원 · 여러 회차 선택 시 각 회차에 포함</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-sm">
+              <thead className="border-b border-border text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2.5 font-normal">회차</th>
+                  <th className="px-4 py-2.5 text-right font-normal">건수</th>
+                  <th className="px-4 py-2.5 text-right font-normal">총 인원 (취소 제외)</th>
+                  <th className="px-4 py-2.5 text-right font-normal">예약 접수</th>
+                  <th className="px-4 py-2.5 text-right font-normal">확정</th>
+                  <th className="px-4 py-2.5 text-right font-normal">취소</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {showStats.map((row) => {
+                  const show = SHOWS.find((s) => s.id === row.showId);
+                  return (
+                    <tr key={row.showId}>
+                      <td className="px-4 py-2.5 text-foreground">{show?.dateTimeLabel ?? row.showId}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{row.bookings}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{row.people}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-ink-pending">{row.pending}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-ink-confirmed">{row.confirmed}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{row.cancelled}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="border-t border-border bg-muted/40">
+                <tr className="font-medium text-foreground">
+                  <td className="px-4 py-2.5">합계</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{stats.totalBookings}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{stats.totalPeople}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-ink-pending">{stats.pending}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-ink-confirmed">{stats.confirmed}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{stats.cancelled}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
 
         {/* 필터 */}
@@ -534,7 +586,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void | Promise<void> }) 
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="text-foreground">{b.name}</div>
-                        <div className="mt-0.5 text-xs text-muted-foreground">{formatPhone(b.phone)}</div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">{formatKoreanPhone(b.phone)}</div>
                         <div className="text-xs text-muted-foreground">{b.email}</div>
                       </td>
                       <td className="px-4 py-3.5">
@@ -592,7 +644,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void | Promise<void> }) 
                     <p className="text-foreground">
                       {b.name} <span className="text-muted-foreground">· {b.partySize}명</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">{formatPhone(b.phone)}</p>
+                    <p className="text-xs text-muted-foreground">{formatKoreanPhone(b.phone)}</p>
                     <p className="text-xs text-muted-foreground">{b.email}</p>
                     <p className="pt-1 text-xs text-foreground/90">{showLabelsFor(b.showIds).join(' / ')}</p>
                     {(b.cheerGuest || b.cheerMessage) && (
@@ -628,15 +680,23 @@ function StatusActions({
     'rounded-sm border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50';
   const confirmBtn =
     'rounded-sm border border-ink-confirmed/60 bg-ink-confirmed/10 px-2.5 py-1 text-xs text-ink-confirmed transition-colors hover:bg-ink-confirmed/20 disabled:opacity-50';
+  const cancelBtn =
+    'rounded-sm border border-red-500/50 bg-red-500/10 px-2.5 py-1 text-xs text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-50';
 
   return (
-    <div className="inline-flex flex-wrap justify-end gap-1.5">
+    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
       {booking.status === 'pending' && (
         <>
           <button type="button" disabled={busy} onClick={() => onStatus(booking.id, 'confirmed')} className={confirmBtn}>
-            입금 확정
+            확정
           </button>
-          <button type="button" disabled={busy} onClick={() => onStatus(booking.id, 'cancelled')} className={neutral}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onStatus(booking.id, 'cancelled')}
+            className={cancelBtn}
+            title={CANCEL_CONFIRM_MESSAGE}
+          >
             취소
           </button>
         </>
@@ -644,17 +704,26 @@ function StatusActions({
       {booking.status === 'confirmed' && (
         <>
           <button type="button" disabled={busy} onClick={() => onStatus(booking.id, 'pending')} className={neutral}>
-            대기로
+            접수로
           </button>
-          <button type="button" disabled={busy} onClick={() => onStatus(booking.id, 'cancelled')} className={neutral}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onStatus(booking.id, 'cancelled')}
+            className={cancelBtn}
+            title={CANCEL_CONFIRM_MESSAGE}
+          >
             취소
           </button>
         </>
       )}
       {booking.status === 'cancelled' && (
-        <button type="button" disabled={busy} onClick={() => onStatus(booking.id, 'pending')} className={neutral}>
-          복구
-        </button>
+        <>
+          <span className="px-1.5 py-1 text-xs text-muted-foreground">취소됨</span>
+          <button type="button" disabled={busy} onClick={() => onStatus(booking.id, 'pending')} className={neutral}>
+            복구
+          </button>
+        </>
       )}
     </div>
   );

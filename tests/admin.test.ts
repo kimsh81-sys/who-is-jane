@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CANCEL_CONFIRM_MESSAGE,
   DEFAULT_ADMIN_FILTER,
+  computeShowStats,
   computeStats,
   filterBookings,
+  shouldProceedCancel,
   sortByCreatedDesc,
 } from '../src/lib/admin';
 import { CSV_HEADERS, bookingsToCsv, csvEscape, csvFileName, formatDateTimeKst } from '../src/lib/csv';
 import { getShowLabel } from '../src/data/shows';
-import type { Booking, BookingStatus } from '../src/types';
+import { BOOKING_STATUS_LABEL, type Booking, type BookingStatus } from '../src/types';
 
 function makeBooking(overrides: Partial<Booking> & { id: string }): Booking {
   return {
@@ -114,6 +117,100 @@ describe('computeStats — 요약 집계', () => {
   it('상태별 합이 총 예매와 같다', () => {
     const stats = computeStats(bookings);
     expect(stats.pending + stats.confirmed + stats.cancelled).toBe(stats.totalBookings);
+  });
+});
+
+describe('computeShowStats — 회차별 누적 현황', () => {
+  const showIds = ['s1', 's2', 's3', 's4', 's5', 's6'];
+
+  it('회차 순서대로 건수·총 인원(취소 제외)·상태별 건수를 집계한다', () => {
+    const rows = computeShowStats(bookings, showIds);
+    expect(rows.map((r) => r.showId)).toEqual(showIds);
+    expect(rows).toEqual([
+      { showId: 's1', bookings: 1, people: 2, pending: 1, confirmed: 0, cancelled: 0 },
+      { showId: 's2', bookings: 1, people: 1, pending: 1, confirmed: 0, cancelled: 0 },
+      { showId: 's3', bookings: 2, people: 2, pending: 1, confirmed: 0, cancelled: 1 },
+      { showId: 's4', bookings: 1, people: 4, pending: 0, confirmed: 1, cancelled: 0 },
+      { showId: 's5', bookings: 1, people: 2, pending: 0, confirmed: 1, cancelled: 0 },
+      { showId: 's6', bookings: 1, people: 2, pending: 0, confirmed: 1, cancelled: 0 },
+    ]);
+  });
+
+  it('여러 회차를 선택한 예약은 각 회차에 모두 집계되고, 취소 인원은 총 인원에서 빠진다', () => {
+    const rows = computeShowStats(bookings, showIds);
+    const s3 = rows.find((r) => r.showId === 's3')!;
+    // s3: b1(예약 접수 2명) + b5(취소 3명, 인원 제외)
+    expect(s3.bookings).toBe(2);
+    expect(s3.people).toBe(2);
+    expect(s3.cancelled).toBe(1);
+    const s5 = rows.find((r) => r.showId === 's5')!;
+    expect(s5.bookings).toBe(1);
+    expect(s5.people).toBe(2);
+  });
+
+  it('합계 행에 쓰는 전체 집계는 computeStats와 같다', () => {
+    const rows = computeShowStats(bookings, showIds);
+    const total = computeStats(bookings);
+    // 회차별 합은 다회차 예약이 중복 집계되므로 전체 건수보다 클 수 있다
+    expect(rows.reduce((sum, r) => sum + r.bookings, 0)).toBeGreaterThanOrEqual(total.totalBookings);
+    expect(rows.reduce((sum, r) => sum + r.cancelled, 0)).toBe(total.cancelled);
+    expect(total).toEqual({ totalBookings: 5, totalPeople: 9, pending: 2, confirmed: 2, cancelled: 1 });
+  });
+
+  it('예약이 없으면 모든 회차가 0으로 채워진다', () => {
+    const rows = computeShowStats([], showIds);
+    expect(rows).toHaveLength(6);
+    expect(rows.every((r) => r.bookings === 0 && r.people === 0 && r.pending === 0 && r.confirmed === 0 && r.cancelled === 0)).toBe(true);
+  });
+
+  it('상태가 바뀌면 해당 회차 집계도 바뀐다 (예: 예약 접수 → 취소)', () => {
+    const afterCancel = bookings.map((b) => (b.id === 'b1' ? { ...b, status: 'cancelled' as const } : b));
+    const rows = computeShowStats(afterCancel, showIds);
+    expect(rows.find((r) => r.showId === 's1')).toEqual({
+      showId: 's1', bookings: 1, people: 0, pending: 0, confirmed: 0, cancelled: 1,
+    });
+    expect(rows.find((r) => r.showId === 's3')).toEqual({
+      showId: 's3', bookings: 2, people: 0, pending: 0, confirmed: 0, cancelled: 2,
+    });
+  });
+});
+
+describe('예약 상태 라벨 · 관리자 취소 확인', () => {
+  it('상태 라벨은 예약 접수·확정·취소로 통일한다 (입금 문구 없음)', () => {
+    expect(BOOKING_STATUS_LABEL).toEqual({
+      pending: '예약 접수',
+      confirmed: '확정',
+      cancelled: '취소',
+    });
+    expect(Object.values(BOOKING_STATUS_LABEL).join(' ')).not.toContain('입금');
+  });
+
+  it('표시 라벨은 상태 값 자체(pending/confirmed/cancelled)와 분리되어 있다', () => {
+    expect(Object.keys(BOOKING_STATUS_LABEL).sort()).toEqual(['cancelled', 'confirmed', 'pending']);
+  });
+
+  it('관리자 취소는 확인 대화상자 문구를 띄우고, 확인했을 때만 진행한다', () => {
+    expect(CANCEL_CONFIRM_MESSAGE).toBe('이 예약을 취소할까요?');
+    const shown: string[] = [];
+    expect(shouldProceedCancel((msg) => {
+      shown.push(msg);
+      return true;
+    })).toBe(true);
+    expect(shown).toEqual(['이 예약을 취소할까요?']);
+    expect(shouldProceedCancel(() => false)).toBe(false);
+  });
+
+  it('예약을 취소하면 요약 집계(예약 접수/확정/취소)가 즉시 바뀐다', () => {
+    const before = computeStats(bookings);
+    const cancelled = bookings.map((b) => (b.id === 'b1' ? { ...b, status: 'cancelled' as const } : b));
+    const after = computeStats(cancelled);
+    expect(before.pending).toBe(2);
+    expect(after.pending).toBe(1);
+    expect(after.cancelled).toBe(2);
+    expect(after.confirmed).toBe(before.confirmed);
+    expect(after.totalBookings).toBe(5);
+    // 취소된 b1(2명)은 총 인원에서 빠진다: 9 → 7
+    expect(after.totalPeople).toBe(7);
   });
 });
 
@@ -243,6 +340,36 @@ describe('bookingsToCsv — CSV 생성', () => {
   it('빈 목록이어도 헤더만 담는다', () => {
     const empty = bookingsToCsv([], getShowLabel).replace(/^\ufeff/, '').trimEnd();
     expect(empty).toBe(CSV_HEADERS.join(','));
+  });
+
+  it('연락처는 하이픈·공백 유무와 관계없이 010-0000-0000 형식으로 내보낸다', () => {
+    const raw = makeBooking({
+      id: 'phone',
+      code: 'WJ-5H6J7K',
+      name: '연락처테스트',
+      phone: '01000000000',
+      email: 'phone@example.com',
+      partySize: 1,
+      showIds: ['s1'],
+      status: 'pending',
+      createdAt: '2027-02-10T05:00:00.000Z',
+    });
+    const spaced = makeBooking({
+      ...raw,
+      id: 'phone2',
+      code: 'WJ-5H6J7L',
+      phone: '010 9876 5432',
+    });
+    const landline = makeBooking({
+      ...raw,
+      id: 'phone3',
+      code: 'WJ-5H6J7M',
+      phone: '0212345678',
+    });
+    const out = bookingsToCsv([raw, spaced, landline], getShowLabel);
+    expect(out).toContain('WJ-5H6J7K,예약 접수,연락처테스트,010-0000-0000,phone@example.com');
+    expect(out).toContain('WJ-5H6J7L,예약 접수,연락처테스트,010-9876-5432,phone@example.com');
+    expect(out).toContain('WJ-5H6J7M,예약 접수,연락처테스트,02-1234-5678,phone@example.com');
   });
 });
 

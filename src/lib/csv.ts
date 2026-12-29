@@ -1,3 +1,4 @@
+import { formatKoreanPhone } from './booking';
 import { BOOKING_STATUS_LABEL, type Booking } from '../types';
 
 /** CSV 한 칸 이스케이프: 쉼표·따옴표·줄바꿈 처리 + 수식 인젝션(=,+,-,@) 방어 */
@@ -55,7 +56,7 @@ export function bookingsToCsv(bookings: Booking[], showLabel: (showId: string) =
       b.code,
       BOOKING_STATUS_LABEL[b.status] ?? b.status,
       b.name,
-      b.phone,
+      formatKoreanPhone(b.phone),
       b.email,
       b.partySize,
       shows,

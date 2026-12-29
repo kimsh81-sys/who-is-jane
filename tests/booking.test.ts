@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CODE_ALPHABET,
   extractCodeCore,
+  formatKoreanPhone,
   formatPhone,
   generateBookingCode,
   isValidEmail,
@@ -89,6 +90,37 @@ describe('연락처 정규화·검증', () => {
     expect(formatPhone('0212345678')).toBe('02-1234-5678');
     expect(formatPhone('021234567')).toBe('02-123-4567');
     expect(formatPhone('010-2345-6789')).toBe('010-2345-6789');
+  });
+});
+
+describe('formatKoreanPhone — 관리자 목록·CSV 공용 연락처 포맷터', () => {
+  it('11자리 숫자는 3-4-4로 표시한다', () => {
+    expect(formatKoreanPhone('01000000000')).toBe('010-0000-0000');
+    expect(formatKoreanPhone('010-1234-5678')).toBe('010-1234-5678');
+    expect(formatKoreanPhone('010 1234 5678')).toBe('010-1234-5678');
+    expect(formatKoreanPhone('+82 10-1234-5678')).toBe('010-1234-5678');
+  });
+
+  it('10자리는 02일 때 2-4-4, 그 외 3-3-4로 표시한다', () => {
+    expect(formatKoreanPhone('0100000000')).toBe('010-000-0000');
+    expect(formatKoreanPhone('0212345678')).toBe('02-1234-5678');
+    expect(formatKoreanPhone('0311234567')).toBe('031-123-4567');
+  });
+
+  it('형식에 해당하지 않으면 원문을 그대로 둔다', () => {
+    expect(formatKoreanPhone('12345')).toBe('12345');
+    expect(formatKoreanPhone('abc')).toBe('abc');
+    expect(formatKoreanPhone('')).toBe('');
+  });
+});
+
+describe('연락처 하이픈·공백 유무 관계없이 검증 통과', () => {
+  it('하이픈·공백·국가번호 없이 입력해도 예매·조회 검증을 통과한다', () => {
+    for (const phone of ['010-1234-5678', '01012345678', '010 1234 5678', '+82 10-1234-5678']) {
+      expect(validateBookingInput({ ...validInput, phone }).valid).toBe(true);
+      expect(validateLookupQuery({ code: 'WJ-8F3K2A', phone }).valid).toBe(true);
+      expect(validateLookupQuery({ name: '홍길동', phone }).valid).toBe(true);
+    }
   });
 });
 

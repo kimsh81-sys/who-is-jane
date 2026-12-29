@@ -4,7 +4,7 @@ import { isBankConfigured, siteConfig } from '../src/config/site';
 
 /**
  * 원본 사이트(https://whoisjane.lovable.app/booking)에서 추출한
- * 캐스팅 · 공연 정보 · 입금 계좌가 그대로 유지되는지 확인합니다.
+ * 캐스팅 · 공연 정보 · 계좌가 그대로 유지되는지 확인합니다.
  */
 const EXPECTED = {
   s1: {
@@ -73,10 +73,10 @@ describe('공연 정보 · 캐스팅 (원본 사이트 기준)', () => {
   });
 });
 
-describe('입금 계좌 기본값 (원본 사이트 기준)', () => {
+describe('계좌 기본값 (원본 사이트 기준)', () => {
   it('은행·계좌번호·예금주가 원본과 일치한다', () => {
     expect(siteConfig.bank.name).toBe('카카오뱅크');
-    expect(siteConfig.bank.account).toBe('79422175084');
+    expect(siteConfig.bank.account).toBe('3333235595115');
     expect(siteConfig.bank.holder).toBe('손종훈');
     expect(isBankConfigured()).toBe(true);
   });

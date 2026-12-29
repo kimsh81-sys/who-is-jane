@@ -1,7 +1,7 @@
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled';
 
 export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  pending: '입금 대기',
+  pending: '예약 접수',
   confirmed: '확정',
   cancelled: '취소',
 };

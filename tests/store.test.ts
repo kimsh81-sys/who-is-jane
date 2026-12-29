@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   BOOKINGS_STORAGE_KEY,
   BookingNotFoundError,
+  BookingStoreError,
   BookingValidationError,
   LocalBookingStore,
+  SupabaseBookingStore,
   createMemoryStorage,
 } from '../src/lib/store';
+import { computeStats } from '../src/lib/admin';
 import type { CreateBookingInput } from '../src/types';
 
 function makeClock(startIso = '2027-02-10T05:00:00.000Z') {
@@ -37,7 +41,7 @@ function makeStore() {
 }
 
 describe('LocalBookingStore — 예매 생성', () => {
-  it('예약번호를 발급하고 입금 대기 상태로 저장한다', async () => {
+  it('예약번호를 발급하고 예약 접수(pending) 상태로 저장한다', async () => {
     const { store, storage, clock } = makeStore();
     const booking = await store.createBooking(baseInput);
 
@@ -205,7 +209,7 @@ describe('LocalBookingStore — 예약 취소', () => {
 });
 
 describe('LocalBookingStore — 관리자 상태 변경', () => {
-  it('입금 대기 → 확정 → 취소 → 복구 순으로 바뀐다', async () => {
+  it('예약 접수 → 확정 → 취소 → 복구 순으로 바뀐다', async () => {
     const { store, clock } = makeStore();
     const booking = await store.createBooking(baseInput);
 
@@ -229,6 +233,101 @@ describe('LocalBookingStore — 관리자 상태 변경', () => {
   it('없는 예약을 바꾸려 하면 에러', async () => {
     const { store } = makeStore();
     await expect(store.updateBookingStatus('no-such-id', 'confirmed')).rejects.toBeInstanceOf(BookingNotFoundError);
+  });
+
+  it('관리자가 확정 예약을 취소하면 저장소에 cancelled로 남고 요약 집계도 바뀐다', async () => {
+    const { store, storage, clock } = makeStore();
+    const booking = await store.createBooking(baseInput);
+    await store.updateBookingStatus(booking.id, 'confirmed');
+
+    clock.advance(5_000);
+    const cancelled = await store.updateBookingStatus(booking.id, 'cancelled');
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.cancelledAt).toBe(clock.now().toISOString());
+
+    // 같은 storage를 새 인스턴스로 다시 연 뒤에도 취소 상태가 유지된다
+    const reopened = new LocalBookingStore(storage, clock.now);
+    const list = await reopened.listBookings();
+    expect(list).toHaveLength(1);
+    expect(list[0].status).toBe('cancelled');
+
+    const stats = computeStats(list);
+    expect(stats.pending).toBe(0);
+    expect(stats.confirmed).toBe(0);
+    expect(stats.cancelled).toBe(1);
+    expect(stats.totalPeople).toBe(0);
+  });
+
+  it('관리자 취소는 다른 예약을 건드리지 않는다', async () => {
+    const { store } = makeStore();
+    const a = await store.createBooking(baseInput);
+    const b = await store.createBooking({ ...baseInput, name: '김철수', phone: '010-2345-6789' });
+    await store.updateBookingStatus(a.id, 'cancelled');
+    const list = await store.listBookings();
+    expect(list.find((x) => x.id === a.id)?.status).toBe('cancelled');
+    expect(list.find((x) => x.id === b.id)?.status).toBe('pending');
+  });
+});
+
+describe('SupabaseBookingStore — 관리자 상태 변경', () => {
+  function makeSupabaseMock(row: Record<string, unknown>, error: { message: string } | null = null) {
+    const calls: Array<Record<string, unknown>> = [];
+    const builder: Record<string, unknown> = {};
+    builder.update = (payload: Record<string, unknown>) => {
+      calls.push({ op: 'update', payload });
+      return builder;
+    };
+    builder.eq = (column: string, value: string) => {
+      calls.push({ op: 'eq', column, value });
+      return builder;
+    };
+    builder.select = (columns: string) => {
+      calls.push({ op: 'select', columns });
+      return builder;
+    };
+    builder.single = async () => {
+      calls.push({ op: 'single' });
+      return { data: error ? null : row, error };
+    };
+    const client = {
+      from: (table: string) => {
+        calls.push({ op: 'from', table });
+        return builder;
+      },
+    } as unknown as SupabaseClient;
+    return { client, calls };
+  }
+
+  it('관리자 취소는 bookings 테이블의 status를 cancelled로 업데이트한다', async () => {
+    const { client, calls } = makeSupabaseMock({
+      id: 'b1',
+      code: 'WJ-8F3K2A',
+      name: '홍길동',
+      phone: '01012345678',
+      email: 'hong@example.com',
+      party_size: 2,
+      show_ids: ['s1'],
+      status: 'cancelled',
+      created_at: '2027-02-10T05:00:00.000Z',
+      updated_at: '2027-02-10T06:00:00.000Z',
+      cancelled_at: '2027-02-10T06:00:00.000Z',
+    });
+    const store = new SupabaseBookingStore(client);
+
+    const updated = await store.updateBookingStatus('b1', 'cancelled');
+    expect(updated.status).toBe('cancelled');
+    expect(updated.cancelledAt).toBe('2027-02-10T06:00:00.000Z');
+    expect(calls).toContainEqual({ op: 'from', table: 'bookings' });
+    expect(calls).toContainEqual({ op: 'update', payload: { status: 'cancelled' } });
+    expect(calls).toContainEqual({ op: 'eq', column: 'id', value: 'b1' });
+    expect(calls).toContainEqual({ op: 'single' });
+  });
+
+  it('업데이트 권한이 없으면 상태 변경 에러를 던진다 (RLS 차단 등)', async () => {
+    const { client } = makeSupabaseMock({}, { message: 'new row violates row-level security policy' });
+    const store = new SupabaseBookingStore(client);
+    await expect(store.updateBookingStatus('b1', 'cancelled')).rejects.toBeInstanceOf(BookingStoreError);
+    await expect(store.updateBookingStatus('b1', 'cancelled')).rejects.toThrow('상태를 변경하지 못했습니다.');
   });
 });
 

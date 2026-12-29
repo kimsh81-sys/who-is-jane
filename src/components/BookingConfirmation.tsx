@@ -35,7 +35,7 @@ export function BookingConfirmation({ booking, onReset }: Props) {
       <p className="wj-eyebrow">YOUR REPLY · 접수 완료</p>
       <h3 className="mt-3 text-2xl text-foreground">예약이 접수되었습니다.</h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        입금이 확인되면 예약이 확정됩니다. 아래 예약번호를 꼭 보관해 주세요.
+        확정 여부는 예약 조회에서 확인할 수 있습니다. 아래 예약번호를 꼭 보관해 주세요.
       </p>
 
       <div className="mt-6 rounded-sm border border-primary/50 bg-primary/10 p-5">
@@ -74,7 +74,7 @@ export function BookingConfirmation({ booking, onReset }: Props) {
         <div>
           <dt className="text-muted-foreground">상태</dt>
           <dd className="mt-0.5">
-            <StatusBadge status={booking.status} /> <span className="text-xs text-muted-foreground">(입금 확인 후 확정)</span>
+            <StatusBadge status={booking.status} />
           </dd>
         </div>
         <div>
@@ -123,7 +123,7 @@ export function BookingConfirmation({ booking, onReset }: Props) {
         </p>
         {!bankReady && (
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground/80">
-            아직 입금 계좌가 설정되지 않았습니다. <code>.env</code>의 VITE_BANK_NAME · VITE_BANK_ACCOUNT ·
+            아직 계좌가 설정되지 않았습니다. <code>.env</code>의 VITE_BANK_NAME · VITE_BANK_ACCOUNT ·
             VITE_BANK_HOLDER 값을 설정하면 이곳에 계좌가 표시됩니다.
           </p>
         )}

@@ -43,15 +43,26 @@ export function isValidPhone(phone: string): boolean {
   return true;
 }
 
-export function formatPhone(phone: string): string {
-  const d = normalizePhone(phone);
+/**
+ * 연락처를 보기 좋게 통일합니다: 숫자만 뽑아
+ * 11자리 → 3-4-4, 10자리(02) → 2-4-4 / 그 외 3-3-4, 9자리(02) → 2-3-4.
+ * 어느 형식에도 해당하지 않으면 원문을 그대로 돌려줍니다.
+ */
+export function formatKoreanPhone(phone: string): string {
+  const raw = phone ?? '';
+  const d = normalizePhone(raw);
   if (d.length === 11) return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
   if (d.length === 10) {
     if (d.startsWith('02')) return `${d.slice(0, 2)}-${d.slice(2, 6)}-${d.slice(6)}`;
     return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
   }
   if (d.length === 9 && d.startsWith('02')) return `${d.slice(0, 2)}-${d.slice(2, 5)}-${d.slice(5)}`;
-  return d;
+  return raw.trim();
+}
+
+/** 기존 호출부 호환용 별칭 */
+export function formatPhone(phone: string): string {
+  return formatKoreanPhone(phone);
 }
 
 // ── 이메일 ────────────────────────────────────────────────────────────────
@@ -138,7 +149,7 @@ export function validateBookingInput(input: Partial<CreateBookingInput>): Valida
 
   const phoneRaw = (input.phone ?? '').trim();
   if (!phoneRaw) errors.phone = '연락처를 입력해 주세요.';
-  else if (!isValidPhone(phoneRaw)) errors.phone = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+  else if (!isValidPhone(phoneRaw)) errors.phone = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678 또는 01012345678)';
 
   const email = (input.email ?? '').trim();
   if (!email) errors.email = '메일 주소를 입력해 주세요.';
@@ -216,7 +227,7 @@ export function validateLookupQuery(query: {
   }
 
   if (!phoneRaw) errors.phone = '연락처를 입력해 주세요.';
-  else if (!isValidPhone(phoneRaw)) errors.phone = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+  else if (!isValidPhone(phoneRaw)) errors.phone = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678 또는 01012345678)';
 
   return { valid: Object.keys(errors).length === 0, errors };
 }

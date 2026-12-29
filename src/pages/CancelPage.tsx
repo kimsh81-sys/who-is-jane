@@ -155,7 +155,7 @@ export default function CancelPage() {
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="010-0000-0000"
+              placeholder="010-0000-0000 또는 01000000000"
               className={cn('wj-input', errors.phone && 'wj-input-error')}
               value={phone}
               onChange={(e) => {
